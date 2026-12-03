@@ -72,6 +72,12 @@ What the site does and how is in README.md; what counts as done is in SCOPE.md.
 - **`vercel link` rewrites `.gitignore`:** it appended `.vercel` and `.env*` after the
   `!.env.example` exception, which would re-ignore `.env.example`. Reverted; check after
   any re-link.
+- **`overrides.eslint` in package.json** makes every package in the tree accept the
+  project's ESLint. eslint-config-next 16.4.6 supports ESLint 10 (its bundled doc says so),
+  but its eslint-plugin-react, eslint-plugin-import and eslint-plugin-jsx-a11y don't list
+  10 as a peer, so without the override `npm install` warns and `npm ls` calls the tree
+  invalid. Overriding the three plugins by name left two of them invalid under npm 11.6.2.
+  Drop the override once those plugins list ESLint 10.
 - **Changing category rules:** check them against real data with
   `npm run scrape -- --placements <file>` (costs a full read of every store), or apply them
   to the committed catalogue with `npm run recategorise` (reads nothing).

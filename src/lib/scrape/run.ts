@@ -20,7 +20,7 @@ import { dealFor } from "@/lib/deals/deals";
 import { findMatches } from "@/lib/deals/match";
 import { emptyHistory, recordDay } from "@/lib/history/history";
 import { carryForward } from "@/lib/scrape/carry-forward";
-import { describeError } from "@/lib/scrape/http";
+import { describeError, StoreFormatError } from "@/lib/scrape/http";
 import { sanityFailures } from "@/lib/scrape/sanity";
 import type { Store, StoreId } from "@/lib/stores/registry";
 import type { ScrapeResult } from "@/lib/stores/parse";
@@ -159,6 +159,7 @@ export async function runScrape(input: RunInput): Promise<RunOutput> {
     } catch (error) {
       const message = describeError(error);
       log(`${store.id}: FAILED: ${message}`);
+      if (error instanceof StoreFormatError && error.detail) log(`${store.id}: ${error.detail}`);
       return carry(store, message, ranAt, [], before?.held === true);
     }
   };

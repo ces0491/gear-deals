@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { CatalogueFile } from "@/lib/catalogue/types";
 import { parseCatalogue, parseHistory, stringifyCatalogue, stringifyHistory } from "@/lib/scrape/files";
-import { HttpError } from "@/lib/scrape/http";
+import { HttpError, StoreFormatError } from "@/lib/scrape/http";
 import { HELD_MESSAGE, laneOf, runScrape } from "@/lib/scrape/run";
 import { storeById } from "@/lib/stores/registry";
 import type { ScrapeResult } from "@/lib/stores/parse";
@@ -97,6 +97,23 @@ describe("runScrape", () => {
     expect(second.catalogue.stores.tentco).toMatchObject({ ok: false, count: 1, lastOkAt: first.catalogue.stores.tentco?.ranAt });
     expect(second.catalogue.stores.tentco).not.toHaveProperty("held");
     expect(second.history.products["tentco:tentco-cupboard"].lastSeen).toBe("2026-11-17");
+  });
+
+  it("logs what a store sent instead of its catalogue, and publishes only the short reason", async () => {
+    const reason = "The store's site answered with a bot check instead of its catalogue (Cloudbric DDoS protection).";
+    const sent = 'Expected JSON from https://www.tentco.co.za/x, got a Cloudbric DDoS protection page titled "Checking Your Browser"';
+    const lines: string[] = [];
+    const out = await runScrape({
+      stores: [tentco],
+      read: read({ tentco: new StoreFormatError(reason, sent) }),
+      previous: null,
+      history: null,
+      now: new Date("2026-11-18T03:00:00Z"),
+      log: (line) => lines.push(line),
+    });
+    expect(out.failedStores).toEqual(["tentco"]);
+    expect(out.catalogue.stores.tentco).toMatchObject({ ok: false, error: reason });
+    expect(lines).toEqual([`tentco: FAILED: ${reason}`, `tentco: ${sent}`]);
   });
 
   it("holds back a store whose read fails a check, and publishes the others", async () => {

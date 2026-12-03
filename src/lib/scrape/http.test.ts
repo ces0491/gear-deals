@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { describeError, describeNonJson, getJson, HttpError, isRetryable, parseRetryAfter, retryDelayMs, StoreFormatError } from "@/lib/scrape/http";
+import {
+  describeError,
+  describeNonJson,
+  getJson,
+  HttpError,
+  isRetryable,
+  notJsonError,
+  parseRetryAfter,
+  retryDelayMs,
+  StoreFormatError,
+} from "@/lib/scrape/http";
 
 import { json, scriptedHttp } from "../../../test/helpers";
 
@@ -53,16 +63,34 @@ describe("getJson", () => {
     expect(urls).toHaveLength(1);
   });
 
-  it("names a bot challenge served instead of JSON", async () => {
+  it("names a bot check served instead of JSON, and doesn't ask again", async () => {
     const page = "<html><head><title>Just a moment...</title></head><body>cf_chl_opt</body></html>";
-    const { http } = scriptedHttp([new Response(page, { status: 200 })]);
-    await expect(getJson("https://store.test/x", http)).rejects.toThrow(/Cloudflare challenge page titled "Just a moment\.\.\."/);
+    const { http, urls } = scriptedHttp([new Response(page, { status: 200 })]);
+    await expect(getJson("https://store.test/x", http)).rejects.toMatchObject({
+      name: "StoreFormatError",
+      message: "The store's site answered with a bot check instead of its catalogue (Cloudflare challenge).",
+      detail: expect.stringMatching(/^Expected JSON from https:\/\/store\.test\/x, got a Cloudflare challenge page titled "Just a moment\.\.\."/),
+    });
+    expect(urls).toHaveLength(1);
   });
 });
 
 describe("describeNonJson and describeError", () => {
   it("describes a plain HTML page", () => {
     expect(describeNonJson("<html><title>Home</title></html>")).toMatch(/^non-JSON response titled "Home"/);
+  });
+
+  it("keeps the page a store sent out of the reason for the stores page", () => {
+    // What 4x4 Mega World's site answered with on 3 December 2026, cut down.
+    const page =
+      '<!DOCTYPE html><html lang="en"><head><title>Checking Your Browser</title></head><body><div class="info">DDoS protection powered by Cloudbric</div></body></html>';
+    const check = notJsonError("https://store.test/wp-json/wc/store/v1/products?page=1", page);
+    expect(describeError(check)).toBe("The store's site answered with a bot check instead of its catalogue (Cloudbric DDoS protection).");
+    expect(check.detail).toContain('got a Cloudbric DDoS protection page titled "Checking Your Browser"');
+
+    const other = notJsonError("https://store.test/x", "<html><title>Home</title></html>");
+    expect(describeError(other)).toBe("The store's answer couldn't be read as a catalogue.");
+    expect(other.detail).toContain('got a non-JSON response titled "Home"');
   });
 
   it("gives short reasons for the stores page", () => {

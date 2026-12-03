@@ -13,11 +13,15 @@ What the site does and how is in README.md; what counts as done is in SCOPE.md.
   on that domain in the Vercel project, not in next.config.
 - Repository `ces0491/gear-deals` is public.
 - **The Vercel schedule starts the price run**, at 03:30 UTC through GitHub's API (README,
-  "Morning trigger"); it has done so each day since 21 November. GitHub's own schedule,
-  set for 03:17 UTC, started it between 11:07 and 13:47 UTC on 20 to 26 November, by
-  which time the day's prices were in and the run stopped. When the morning run publishes
-  nothing, that late run is a second attempt. `gh run list --workflow prices.yml` shows the runs; a
-  good one leaves a `chore(data)` commit that Vercel deploys.
+  "Morning trigger"); it did so each day from 21 November to 2 December. GitHub's own
+  schedule, set for 03:17 UTC, runs late. On 20 to 30 November it started between 11:07
+  and 13:47 UTC, by which time the day's prices were in and the run stopped. It started at
+  21:11 UTC on 1 December, and then at 02:24 UTC on 3 December, ahead of the Vercel
+  schedule, so that run read the stores for the day. After a run publishes, later runs
+  that day stop, so a store that failed isn't read again until the next day unless a run
+  is forced (`gh workflow run prices.yml -f force=true`, which reads every store). When a
+  run publishes nothing, the next one is a second attempt. `gh run list --workflow
+  prices.yml` shows the runs; a good one leaves a `chore(data)` commit that Vercel deploys.
 - **Ironman 4x4 is off** since 20 November: it answered the runner with HTTP 403 on 19
   and 20 November.
 

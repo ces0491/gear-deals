@@ -39,9 +39,15 @@ export class HttpError extends Error {
   }
 }
 
-/** A store answered, but not with what its catalogue endpoint should return. */
+/**
+ * A store answered, but not with what its catalogue endpoint should return. `message` is
+ * shown on the Stores page as well as in the run log; `detail` goes to the log alone.
+ */
 export class StoreFormatError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly detail?: string,
+  ) {
     super(message);
     this.name = "StoreFormatError";
   }
@@ -75,17 +81,35 @@ export function retryDelayMs(error: unknown, backoffMs: number, attempt: number)
 const CHALLENGE_MARKERS: readonly { pattern: RegExp; name: string }[] = [
   { pattern: /sgcaptcha/i, name: "SiteGround anti-bot challenge" },
   { pattern: /cf-chl|challenge-platform|cf_chl_opt/i, name: "Cloudflare challenge" },
-  { pattern: /wordfence/i, name: "Wordfence block page" },
+  { pattern: /wordfence/i, name: "Wordfence block" },
   { pattern: /imunify360|bot-protection/i, name: "Imunify360 bot protection" },
+  // 4x4 Mega World's whole site answered with this on 3 December 2026: HTTP 200, a page
+  // titled "Checking Your Browser" that sets a cookie and reloads itself.
+  { pattern: /cloudbric/i, name: "Cloudbric DDoS protection" },
 ];
+
+function challengeIn(body: string): string | undefined {
+  return CHALLENGE_MARKERS.find((m) => m.pattern.test(body))?.name;
+}
 
 /** A one-line account of a body that should have been JSON, naming a bot challenge when it is one. */
 export function describeNonJson(body: string): string {
-  const challenge = CHALLENGE_MARKERS.find((m) => m.pattern.test(body));
+  const challenge = challengeIn(body);
   const title = body.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.trim();
   const snippet = body.replace(/\s+/g, " ").trim().slice(0, 120);
-  const what = challenge ? `${challenge.name} page` : "non-JSON response";
+  const what = challenge ? `${challenge} page` : "non-JSON response";
   return `${what}${title ? ` titled "${title}"` : ""} (${body.length} bytes): ${snippet}`;
+}
+
+/** The failure for a body that should have been JSON. What came back is kept for the run log. */
+export function notJsonError(url: string, body: string): StoreFormatError {
+  const challenge = challengeIn(body);
+  return new StoreFormatError(
+    challenge
+      ? `The store's site answered with a bot check instead of its catalogue (${challenge}).`
+      : "The store's answer couldn't be read as a catalogue.",
+    `Expected JSON from ${url}, got a ${describeNonJson(body)}`,
+  );
 }
 
 /** GETs JSON, retrying transient failures with linear backoff. */
@@ -106,7 +130,7 @@ export async function getJson(url: string, opts: HttpOptions): Promise<unknown> 
       try {
         return JSON.parse(body) as unknown;
       } catch {
-        throw new StoreFormatError(`Expected JSON from ${url}, got a ${describeNonJson(body)}`);
+        throw notJsonError(url, body);
       }
     } catch (error) {
       lastError = error;

@@ -1,0 +1,4 @@
+{
+  "baseUrl": "http://localhost:3211",
+  "routes": ["/", "/stores", "/how-it-works", "/privacy", "/watchlist", "/alerts"]
+}

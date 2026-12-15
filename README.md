@@ -248,6 +248,7 @@ content security policy blocking anything they load.
 | Repository | [`ces0491/gear-deals`](https://github.com/ces0491/gear-deals), public, production branch `main` |
 | Project | `gear-deals` in the `cesaires-projects` Vercel team, git-connected, Node 24 |
 | Access | Production and the custom domain are public. Each deployment's own URL and preview deployments are behind Vercel Authentication (the project default, `all_except_custom_domains`). |
+| Analytics | Vercel Web Analytics counts page views (`<Analytics />` in the root layout); the privacy page says what it records |
 | Environment variables | None needed to serve the site. `CRON_SECRET` and `PRICES_DISPATCH_TOKEN` (production) let the Vercel schedule start the daily run; the alert values in `.env.example` turn alerts on |
 
 A push to `main` deploys to production, including the morning's data commit. The

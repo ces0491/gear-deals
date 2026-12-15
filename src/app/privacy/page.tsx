@@ -15,8 +15,17 @@ export default function PrivacyPage() {
       <h1 className="narrow text-4xl font-extrabold sm:text-5xl">Privacy</h1>
       <div className="mt-6 space-y-4 text-lg leading-relaxed [&_a]:text-canvas [&_a]:underline [&_h2]:narrow [&_h2]:mt-8 [&_h2]:text-2xl [&_h2]:font-bold [&_li]:ml-5 [&_li]:list-disc [&_li]:pl-1 [&_p]:max-w-prose">
         <p>
-          {SITE_NAME} is run by Sheet Solved. Browsing it needs no account, sets no cookies and uses no analytics. The hosting
-          provider keeps routine request logs.
+          {SITE_NAME} is run by Sheet Solved. Browsing it needs no account and sets no cookies. The hosting provider keeps
+          routine request logs.
+        </p>
+
+        <h2>Visit counts</h2>
+        <p>
+          The site counts its visits with Vercel Web Analytics, from the company that hosts it. For each page you open it
+          records the page&rsquo;s address, the site that linked you to it, roughly where you are (country, region and city),
+          and your device type, browser and operating system. It doesn&rsquo;t record who you are or follow you to other
+          sites: Vercel tells visits apart by a scrambled (hashed) form of your browser&rsquo;s request, and discards that
+          after 24 hours. <a href="https://vercel.com/docs/analytics/privacy-policy">Vercel describes it here</a>.
         </p>
 
         <h2>Your watchlist</h2>
